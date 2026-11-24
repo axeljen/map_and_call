@@ -389,7 +389,7 @@ directory under `--scratch_dir`:
   collapsed-truncated reads. The existing downstream FASTQ outputs are unchanged.
 - Damage rescaling: the intermediate rescaled BAM and sort workspace.
 - Qualimap with CRAM input: its temporary BAM.
-- Callable-region/mask generation, callability filtering, allele-balance/depth
+- Mask generation, callability filtering, allele-balance/depth
   filtering and BED combination: private BEDs and per-sample VCFs.
 - FreeBayes with a compressed reference: the uncompressed reference copy.
 - Variant-statistics plotting: copied inputs and the report-rendering workspace.
@@ -413,7 +413,7 @@ expanding environment variables on the compute node.
 On Arrhenius, local scratch is approximately 6.7 GB per allocated CPU. Required
 outputs no longer consume that allocation, but private temporary data can still
 exceed it, particularly SRA extraction, CRAM-to-BAM conversion, sorting and
-uncompressed depth/mask processing. Size the allocation appropriately, choose a
+mask processing. Size the allocation appropriately, choose a
 larger scratch root, or disable scratch for the run. This reduces peak shared
 storage usage, not the space required for outputs consumed by later processes.
 

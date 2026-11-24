@@ -39,3 +39,10 @@ readlinks
 /sample_sheet_batch1.csv
 /sample_sheet_batch2.csv
 /scaffold_list.txt
+/bean_geese_variants_truncated_samples/
+/cramfiles.txt
+/run_on_arrhenius_batch2.sh
+/run_on_arrhenius_callbams.sh
+/run_on_arrhenius_truncated_samples.sh
+/sample_sheet_truncated_samples.tsv
+/truncated_crams_samples.txt

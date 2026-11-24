@@ -77,6 +77,37 @@ def test_modules_never_enable_whole_task_scratch():
         assert not any(line.strip().startswith("scratch ") for line in module.read_text().splitlines()), module
 
 
+@pytest.mark.parametrize("status", [0, 17])
+def test_callable_regions_always_uses_work_directory(tmp_path, status):
+    work = tmp_path / "shared work"
+    scratch = tmp_path / "local scratch"
+    work.mkdir()
+    scratch.mkdir()
+    sentinel = scratch / "unrelated"
+    sentinel.write_text("keep")
+    module = (ROOT / "modules" / "bedtools" / "callable_regions.nf").read_text()
+    initialization = next(line.strip() for line in module.splitlines()
+                          if line.strip().startswith("source task_tmp.sh"))
+    env = dict(os.environ, TMPDIR=str(scratch), TASK_SCRATCH_ROOT=str(scratch))
+    result = subprocess.run(
+        ["bash", "-uec", initialization.replace("source task_tmp.sh", 'source "$1"') + "\n"
+         'printf "%s\\n" "$PWD" "$TMPDIR" > locations.txt\n'
+         'printf temporary > "$TMPDIR/callable.bed"\n'
+         'printf output | gzip -c > sample.callable_regions.bed.gz\n'
+         f"exit {status}", "test", str(HELPER)],
+        cwd=work, env=env, text=True, capture_output=True,
+    )
+    assert result.returncode == status, result.stderr
+    cwd, temporary = (work / "locations.txt").read_text().splitlines()
+    assert Path(cwd) == work
+    assert Path(temporary).parent == work
+    assert not Path(temporary).exists()
+    with gzip.open(work / "sample.callable_regions.bed.gz", "rt") as output:
+        assert output.read() == "output"
+    assert sentinel.read_text() == "keep"
+    assert {p.name for p in scratch.iterdir()} == {"unrelated"}
+
+
 def cached_image(pattern):
     matches = sorted((ROOT / ".singularity").glob(pattern))
     if not matches or not shutil.which("singularity"):
@@ -352,16 +383,17 @@ env.PATH = '{ROOT}/bin:/opt/conda/bin:/usr/bin:/bin'
         wrapper = command.with_name(".command.run").read_text()
         assert "NXF_SCRATCH=''" in wrapper
         assert not list(command.parent.glob("map-and-call.*"))
-        if "source task_tmp.sh" in script:
-            log = command.with_name(".command.err").read_text()
-            temporary = next(line.removeprefix("Temporary workspace: ")
-                             for line in log.splitlines() if line.startswith("Temporary workspace: "))
-            assert Path(temporary).parent == (scratch if enabled else command.parent)
-            assert not Path(temporary).exists()
         for line in wrapper.splitlines():
             if line.startswith("### name:"):
                 name = line.split("'")[1].split(" ")[0]
                 tasks[name] = command.parent
+        if "source task_tmp.sh" in script:
+            log = command.with_name(".command.err").read_text()
+            temporary = next(line.removeprefix("Temporary workspace: ")
+                             for line in log.splitlines() if line.startswith("Temporary workspace: "))
+            uses_scratch = enabled and name != "callable_regions"
+            assert Path(temporary).parent == (scratch if uses_scratch else command.parent)
+            assert not Path(temporary).exists()
         if enabled:
             assert '--bind "$SCRATCH_TEST_ROOT"' in wrapper
             assert '--env "TASK_SCRATCH_ROOT=$SCRATCH_TEST_ROOT"' in wrapper

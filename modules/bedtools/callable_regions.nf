@@ -19,7 +19,8 @@ process callable_regions {
     def max_dp_sexlinked = sex_assignment == "hemizygous" ? (max_dp instanceof Integer ? max_dp / 2 : max_dp) : max_dp
 
     """
-    source task_tmp.sh ${params.use_scratch} "\${TASK_SCRATCH_ROOT:-${params.use_scratch ? params.scratch_dir ?: '' : ''}}"
+    # Uncompressed depth BEDs can exceed CPU-proportional local scratch quotas.
+    source task_tmp.sh false ""
     # make a temporary bedfile while filtering
     zcat ${bedfile} > "\$TMPDIR/callable.bed"
 
