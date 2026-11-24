@@ -81,8 +81,16 @@ sample_2,lib1,2,ERR123456,null
 ```
 
 Use comma-, semicolon-, or tab-separated sheets to preserve empty fields.
-The downloader requires SRA Toolkit's `fastq-dump` in the task environment and
-expects paired-end runs. Local FASTQ inputs still require both read files.
+The downloader first requests paired, compressed FASTQs from ENA and validates
+their byte sizes and MD5 checksums. Downloads are staged in the shared task work
+directory, without uncompressed FASTQs or local scratch usage. If ENA is
+unavailable, a download fails validation, or exactly two named mate files are
+not available, the failure is logged in `ena_failed.txt` and that run is routed
+to the existing SRA Toolkit `prefetch`/`fasterq-dump` process. Local filesystem
+errors fail the ENA task rather than triggering an SRA download.
+The ENA module requires Python 3; the fallback requires SRA Toolkit and `pigz`.
+Container images are configured for both. The downloader expects paired-end
+runs. Local FASTQ inputs still require both read files.
 
 For example:
 
