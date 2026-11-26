@@ -53,6 +53,7 @@ OUTDIR='/path/to/output_directory'
 # Change to full path to main.nf if run from outside the map_and_call folder.
 nextflow run main.nf \
     -profile 'arrhenius' \
+    --publish_mode link \
     -resume \
     --use_mamba \
     --input "$INPUT_CSV" \
