@@ -10,7 +10,7 @@
 // Module imports
 // ─────────────────────────────────────────────────────────────────────────────
 include { sratools_fastq_dump } from '../modules/sratools/sratools_fastq_dump'
-include { ena_fastq_download } from '../modules/ena/ena_fastq_download'
+include { fastq_dl } from '../modules/fastq_dl/fastq_dl'
 
 workflow DOWNLOAD_READS {
     take:
@@ -18,13 +18,17 @@ workflow DOWNLOAD_READS {
     
     main:
     
-    ena = ena_fastq_download(sra_ids)
-    fallback_ids = ena.fallback.map { sample_id, lane, datatype, library, sra_id, failure ->
-        tuple(sample_id, lane, datatype, library, sra_id)
+    if (params.read_download_method == 'fastq-dl') {
+        fastq_dl(sra_ids)
+        reads = fastq_dl.out.reads
+    } else if (params.read_download_method == 'sratools') {
+        sratools_fastq_dump(sra_ids)
+        reads = sratools_fastq_dump.out.reads
+    } else {
+        error "Invalid --read_download_method '${params.read_download_method}': use 'fastq-dl' or 'sratools'."
     }
-    sra = sratools_fastq_dump(fallback_ids)
 
 
     emit:
-    fastq_files = ena.reads.mix(sra.reads)
+    fastq_files = reads
 }

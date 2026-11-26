@@ -46,3 +46,4 @@ readlinks
 /run_on_arrhenius_truncated_samples.sh
 /sample_sheet_truncated_samples.tsv
 /truncated_crams_samples.txt
+*.sif

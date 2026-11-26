@@ -1,7 +1,7 @@
 process sratools_fastq_dump {
     tag "sra_fastqdump"
     label 'medium_long'
-    // conda "${moduleDir}/environment.yml"
+    conda "${moduleDir}/environment.yml"
 
     input:
     tuple val(sample_id), val(lane), val(datatype), val(library), val(sra_id)

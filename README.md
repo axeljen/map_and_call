@@ -81,16 +81,20 @@ sample_2,lib1,2,ERR123456,null
 ```
 
 Use comma-, semicolon-, or tab-separated sheets to preserve empty fields.
-The downloader first requests paired, compressed FASTQs from ENA and validates
-their byte sizes and MD5 checksums. Downloads are staged in the shared task work
-directory, without uncompressed FASTQs or local scratch usage. If ENA is
-unavailable, a download fails validation, or exactly two named mate files are
-not available, the failure is logged in `ena_failed.txt` and that run is routed
-to the existing SRA Toolkit `prefetch`/`fasterq-dump` process. Local filesystem
-errors fail the ENA task rather than triggering an SRA download.
-The ENA module requires Python 3; the fallback requires SRA Toolkit and `pigz`.
-Container images are configured for both. The downloader expects paired-end
-runs. Local FASTQ inputs still require both read files.
+By default, `--read_download_method fastq-dl` downloads compressed paired FASTQs
+from ENA over HTTPS for public `SRR`, `ERR`, and `DRR` accessions. `fastq-dl`
+validates ENA MD5 checksums and allows up to four attempts per task execution
+(Nextflow may retry the task according to the selected profile). Files are staged in
+the configured scratch directory when `--use_scratch` is enabled, otherwise in
+a private task work directory; both compressed mates must fit there. Validated
+FASTQs are moved to the shared work directory for downstream processing.
+
+Alternatively, `--read_download_method sratools` uses SRA Toolkit's `prefetch`
+and `fasterq-dump`, followed by `pigz`. This may be faster but requires space
+for the downloaded archive, temporary data and uncompressed FASTQs. The chosen
+method fails explicitly if it cannot download a run; there is no automatic
+fallback. Both methods expect paired-end runs. Local FASTQ inputs still require
+both read files.
 
 For example:
 
@@ -356,6 +360,7 @@ These are internal defaults used when custom filter expressions are not provided
 | Option | Type | Default | Description |
 |---|---:|---:|---|
 | `--slurm_account` | string | `null` | SLURM account string for cluster execution profiles. |
+| `--read_download_method` | string | `fastq-dl` | Accession downloader: `fastq-dl` (compressed ENA FASTQs) or `sratools` (SRA extraction). |
 | `--max_memory` | string | `512.GB` | Hard memory ceiling across all processes. |
 | `--max_cpus` | integer | `64` | Hard CPU ceiling across all processes. |
 | `--max_time` | string | `96.h` | Hard time ceiling across all processes. |
@@ -378,11 +383,14 @@ These are internal defaults used when custom filter expressions are not provided
 | `--scratch_dir` | path | profile-dependent | Existing writable scratch root used with `--use_scratch`. Set explicitly if the selected profile does not define it. Supports compute-node environment variables, e.g. `--scratch_dir '$SLURM_TMPDIR'`. |
 | `--boost_cleanup` | boolean | `false` | Enable nf-boost cleanup of the work directory during execution. |
 | `--boost_cleanup_interval` | duration | `180s` | Cleanup interval used by nf-boost. |
+| `--publish_mode` | string | `copy` | How final outputs are placed in `--outdir`: `copy`, or `link` (hard links; requires the work directory and `--outdir` on the same filesystem). Use `link` on Lustre systems such as Arrhenius, see [Truncated BAM/CRAM outputs on Lustre](#truncated-bamcram-outputs-on-lustre). |
 
 Place the Nextflow work directory on shared storage. Whole-task Nextflow
 `scratch` is disabled: required FASTQs, alignments, VCFs, masks and indexes are
-written directly to the work directory rather than copied back from scratch.
-This policy applies to all profiles and workflow aliases.
+written directly to the work directory rather than copied back from scratch,
+except fastq-dl downloads, which stage compressed FASTQs privately before
+validation and transfer to the work directory. This policy applies to all
+profiles and workflow aliases.
 
 With `--use_scratch`, the following private data uses a unique temporary
 directory under `--scratch_dir`:
@@ -390,6 +398,7 @@ directory under `--scratch_dir`:
 - BWA/minibwa mapping: sorting spill files and BWA ALN's `.sai` file.
 - Samtools duplicate removal: collation, sorting and markdup temporary files.
 - Clumpify: intermediate read partitions when multiple groups are needed.
+- fastq-dl downloads: compressed FASTQs pending MD5 validation and transfer.
 - SRA extraction: downloaded archives, extraction workspace and uncompressed
   FASTQs; compressed FASTQs are written directly to shared storage.
 - NCBI Datasets: the downloaded ZIP and extracted genome directory.
@@ -476,3 +485,21 @@ The pipeline has a tendency to generate very large, intermediate files, that are
 ![Storage usage comparison](./figures/work_dir_usage.png)
 
 The big caveat of enabling nf-boost is that this disables the ability to use the -resume function, so if your pipeline fails halfway through, you need to start from scratch (or, if some steps succeeded you might be able to restart the pipeline from a different step using the --mode parameter). Nevertheless, for shared storage systems etc., this function can be very useful and it might be worth sacrificing resumability for reduced storage usage.
+
+## Truncated BAM/CRAM outputs on Lustre
+
+On Arrhenius (Lustre 2.15 client), BAM/CRAM files larger than 4 GiB could be
+published to `--outdir` truncated at exactly 4,294,967,296 bytes, without any
+error in the logs. The cause is not nf-boost: Java's `Files.copy`, which
+Nextflow uses for `copy` publishing, does the copy in the kernel
+(`copy_file_range`/`sendfile`). For a file that another node has just written,
+that copy stops at the boundary of the first Lustre striping component, which
+ends at 4 GiB in the default layout (`lfs getstripe <file>`). Plain read/write
+copies (`cp`, `cat`) are not affected. nf-boost makes the damage permanent,
+because it deletes the intact work-dir copy once the file has been "published".
+
+Run with `--publish_mode link` when the work directory and `--outdir` are on
+the same filesystem (the Arrhenius run scripts do this). Hard links copy no
+data, so they cannot be truncated, and nf-boost deleting the work-dir path
+leaves the published file intact. To check existing outputs, run
+`samtools quickcheck -v <outdir>/02_bamfiles/*.{bam,cram}`.
