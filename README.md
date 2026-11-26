@@ -355,10 +355,8 @@ These are internal defaults used when custom filter expressions are not provided
 |---|---:|---:|---|
 | `--snp_filter_expression_bcftools` | string | `QUAL<30 \|\| MQ<30` | Default SNP filter for `bcftools`. |
 | `--indel_filter_expression_bcftools` | string | `QUAL<30 \|\| MQ<30` | Default indel filter for `bcftools`. |
-| `--snp_filter_expression_freebayes` | string | `QUAL<30 \|\| MQM<30 \|\| MQMR<30` | Default SNP filter for `freebayes`. |
-| `--indel_filter_expression_freebayes` | string | `QUAL<30 \|\| MQM<30 \|\| MQMR<30` | Default indel filter for `freebayes`. |
-| `--snp_filter_expression_gatk` | string | `QD < 2.0 \|\| FS > 60.0 \|\| MQ < 40.0 \|\| MQRankSum < -12.5 \|\| ReadPosRankSum < -8.0` | Default SNP filter for GATK-style filtering. |
-| `--indel_filter_expression_gatk` | string | `QD < 2.0 \|\| FS > 200.0 \|\| ReadPosRankSum < -20.0` | Default indel filter for GATK-style filtering. |
+| `--snp_filter_expression_freebayes` | string | `QUAL<30 \|\| MQM<30 \|\| (INFO/RO>0 && MQMR<30)` | Default SNP filter for `freebayes`. |
+| `--indel_filter_expression_freebayes` | string | `QUAL<30 \|\| MQM<30 \|\| (INFO/RO>0 && MQMR<30)` | Default indel filter for `freebayes`. |
 
 ### HPC and execution tuning
 

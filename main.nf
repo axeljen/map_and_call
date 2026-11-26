@@ -257,31 +257,6 @@ def skipVariantCalling() {
 }
 
 /*
- * Get filter expressions for variant calling based on variant caller type
- * Returns map with snp_filter_expr and indel_filter_expr
- */
-def get_filter_expressions(caller_type, custom_snp=null, custom_indel=null) {
-    // If custom expressions are provided, use those
-    if (custom_snp && custom_indel) {
-        return [snp_filter_expr: custom_snp, indel_filter_expr: custom_indel]
-    }
-
-    // Otherwise, return defaults based on variant caller
-    if (caller_type in ['gatk_joint', 'gatk_haplotypecaller']) {
-        return [snp_filter_expr: params.snp_filter_expression_gatk, indel_filter_expr: params.indel_filter_expression_gatk]
-    }
-    else if (caller_type == 'freebayes') {
-        return [snp_filter_expr: params.snp_filter_expression_freebayes, indel_filter_expr: params.indel_filter_expression_freebayes]
-    }
-    else if (caller_type == 'bcftools') {
-        return [snp_filter_expr: params.snp_filter_expression_bcftools, indel_filter_expr: params.indel_filter_expression_bcftools]
-    }
-    else {
-        error "Unknown variant caller for filter expression: ${caller_type}"
-    }
-}
-
-/*
  * Setup sex chromosome system and identify sex-linked contigs
  * Returns map with: sex_chrom_system, sex_linked_list, sex_limited_list, non_sex_limited_list
  */
@@ -341,8 +316,8 @@ workflow {
     println "Non-sex-limited contigs: ${non_sex_limited_list}"
 
     // Validate variant caller parameter
-    if (!['gatk_joint','gatk_haplotypecaller','freebayes','bcftools'].contains(params.variant_caller)) {
-        error "Unsupported variant caller specified: ${params.variant_caller}. Must be one of gatk_joint, gatk_haplotypecaller, freebayes or bcftools."
+    if (!['freebayes','bcftools'].contains(params.variant_caller)) {
+        error "Unsupported variant caller specified: ${params.variant_caller}. Must be one of freebayes or bcftools."
     }
 
     println "Inferred sex chromosome system based on user specifications: ${sex_chrom_system}"
@@ -689,10 +664,8 @@ workflow {
             params.indel_filter_expression,
             params.snp_filter_expression_bcftools,
             params.snp_filter_expression_freebayes,
-            params.snp_filter_expression_gatk,
             params.indel_filter_expression_bcftools,
-            params.indel_filter_expression_freebayes,
-            params.indel_filter_expression_gatk
+            params.indel_filter_expression_freebayes
         )
 
         // ═══════════════════════════════════════════════════════════════════════════
@@ -734,10 +707,8 @@ workflow {
             params.indel_filter_expression,
             params.snp_filter_expression_bcftools,
             params.snp_filter_expression_freebayes,
-            params.snp_filter_expression_gatk,
             params.indel_filter_expression_bcftools,
-            params.indel_filter_expression_freebayes,
-            params.indel_filter_expression_gatk
+            params.indel_filter_expression_freebayes
         )
     }
 

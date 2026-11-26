@@ -45,18 +45,15 @@ include { concatenate_masks } from '../modules/bedtools/combine_bedfiles'
 // Helper functions
 // ─────────────────────────────────────────────────────────────────────────────
 def get_filter_expressions(caller_type, custom_snp=null, custom_indel=null, 
-                           snp_filter_expression_bcftools, snp_filter_expression_freebayes, snp_filter_expression_gatk,
-                           indel_filter_expression_bcftools, indel_filter_expression_freebayes, indel_filter_expression_gatk) {
+                           snp_filter_expression_bcftools, snp_filter_expression_freebayes,
+                           indel_filter_expression_bcftools, indel_filter_expression_freebayes) {
     // If custom expressions are provided, use those
     if (custom_snp && custom_indel) {
         return [snp_filter_expr: custom_snp, indel_filter_expr: custom_indel]
     }
     
     // Otherwise, return defaults based on variant caller
-    if (caller_type in ['gatk_joint', 'gatk_haplotypecaller']) {
-        return [snp_filter_expr: snp_filter_expression_gatk, indel_filter_expr: indel_filter_expression_gatk]
-    }
-    else if (caller_type == 'freebayes') {
+    if (caller_type == 'freebayes') {
         return [snp_filter_expr: snp_filter_expression_freebayes, indel_filter_expr: indel_filter_expression_freebayes]
     }
     else if (caller_type == 'bcftools') {
@@ -111,10 +108,8 @@ workflow VARIANT_FILTERS {
     indel_filter_expression // val: custom indel filter expression (or null)
     snp_filter_expression_bcftools   // val: default bcftools SNP filter
     snp_filter_expression_freebayes  // val: default freebayes SNP filter
-    snp_filter_expression_gatk       // val: default GATK SNP filter
     indel_filter_expression_bcftools // val: default bcftools indel filter
     indel_filter_expression_freebayes // val: default freebayes indel filter
-    indel_filter_expression_gatk     // val: default GATK indel filter
     
     main:
     // ─────────────────────────────────────────────────────────────────────────────
@@ -152,10 +147,8 @@ workflow VARIANT_FILTERS {
         indel_filter_expression,
         snp_filter_expression_bcftools,
         snp_filter_expression_freebayes,
-        snp_filter_expression_gatk,
         indel_filter_expression_bcftools,
-        indel_filter_expression_freebayes,
-        indel_filter_expression_gatk
+        indel_filter_expression_freebayes
     )
 
     // ─────────────────────────────────────────────────────────────────────────────

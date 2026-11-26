@@ -181,8 +181,8 @@ workflow {
     }
     
     // Validate variant caller parameter
-    if (!['gatk_joint','gatk_haplotypecaller','freebayes','bcftools'].contains(params.variant_caller)) {
-        error "Unsupported variant caller specified: ${params.variant_caller}. Must be one of gatk_joint, gatk_haplotypecaller, freebayes or bcftools."
+    if (!['freebayes','bcftools'].contains(params.variant_caller)) {
+        error "Unsupported variant caller specified: ${params.variant_caller}. Must be one of freebayes or bcftools."
     }
     
     // Coerce numeric params since bare CLI values arrive as Strings on Nextflow 26+
@@ -414,10 +414,8 @@ workflow {
         params.indel_filter_expression,
         params.snp_filter_expression_bcftools,
         params.snp_filter_expression_freebayes,
-        params.snp_filter_expression_gatk,
         params.indel_filter_expression_bcftools,
-        params.indel_filter_expression_freebayes,
-        params.indel_filter_expression_gatk
+        params.indel_filter_expression_freebayes
     )
     
     // ═══════════════════════════════════════════════════════════════════════════════
