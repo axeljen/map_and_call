@@ -495,21 +495,3 @@ The pipeline has a tendency to generate very large, intermediate files, that are
 ![Storage usage comparison](./figures/work_dir_usage.png)
 
 The big caveat of enabling nf-boost is that this disables the ability to use the -resume function, so if your pipeline fails halfway through, you need to start from scratch (or, if some steps succeeded you might be able to restart the pipeline from a different step using the --mode parameter). Nevertheless, for shared storage systems etc., this function can be very useful and it might be worth sacrificing resumability for reduced storage usage.
-
-## Truncated BAM/CRAM outputs on Lustre
-
-On Arrhenius (Lustre 2.15 client), BAM/CRAM files larger than 4 GiB could be
-published to `--outdir` truncated at exactly 4,294,967,296 bytes, without any
-error in the logs. The cause is not nf-boost: Java's `Files.copy`, which
-Nextflow uses for `copy` publishing, does the copy in the kernel
-(`copy_file_range`/`sendfile`). For a file that another node has just written,
-that copy stops at the boundary of the first Lustre striping component, which
-ends at 4 GiB in the default layout (`lfs getstripe <file>`). Plain read/write
-copies (`cp`, `cat`) are not affected. nf-boost makes the damage permanent,
-because it deletes the intact work-dir copy once the file has been "published".
-
-`--publish_mode link` is the default, so keep it when the work directory and
-`--outdir` are on the same filesystem. Hard links copy no
-data, so they cannot be truncated, and nf-boost deleting the work-dir path
-leaves the published file intact. To check existing outputs, run
-`samtools quickcheck -v <outdir>/02_bamfiles/*.{bam,cram}`.
