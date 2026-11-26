@@ -13,7 +13,8 @@
 Mapping and variant calling pipeline developed to handle everything from raw
 fastq read input files, to filtered SNPs and indels ready for analysis. The
 pipeline is built using [Nextflow](https://www.nextflow.io/) and handles all
-dependencies internally using [Conda](https://conda.org/) environments. It was
+dependencies internally using [Singularity](https://sylabs.io/singularity/) containers by default
+(or [Conda](https://conda.org/) environments with `-profile <name>,conda`). It was
 designed specifically for smooth running on
 [Dardel](https://www.pdc.kth.se/hpc-services/computing-systems/dardel-hpc-system/about-the-dardel-system-1.1053338)
 (the compute cluster currently most frequently used at the [Swedish Museum of
@@ -31,7 +32,7 @@ Main steps include
 - *and more...*
 
 ## Quick start on dardel.pdc.kth.se
-
+ 
 ### 1. Clone the repository to a suitable place in your dardel project, and navigate to the directory
 
 ```
@@ -221,6 +222,10 @@ instructions.
 
 Workflow parameters can be changed by editing the configuration file
 ([nextflow.config](nextflow.config)) or by using command-line options.
+Cluster-specific resources and executors are defined in one file per profile
+under [conf/](conf/) (e.g. [conf/arrhenius.config](conf/arrhenius.config)),
+selected with `-profile <name>`. To add a new cluster, copy one of these files
+and register it in the `profiles` block of `nextflow.config`.
 
 ### Required inputs
 
@@ -294,7 +299,7 @@ Workflow parameters can be changed by editing the configuration file
 
 | Option | Type | Default | Description |
 |---|---:|---:|---|
-| `--modern_mapper` | string | `bwa_mem` | Mapper used for modern samples. Currently `bwa`-based. |
+| `--modern_mapper` | string | `minibwa` | Mapper used for modern samples: `minibwa` or `bwa_mem`. |
 | `--short_reads_threshold` | integer | `70` | Reads of this length or shorter are mapped with `bwa aln`; longer reads with `bwa mem`. Ignored unless the historical mapper is split. |
 | `--historical_mapper` | string | `bwa_mem` | Historical read mapper mode. Supported values include `split`, `bwa_mem`, and `bwa_aln`. |
 | `--bwa_aln_flags` | string | `''` | Optional flags passed to `bwa aln` for historical/ancient samples. Ignored if `bwa_mem` is used. |
@@ -367,10 +372,15 @@ These are internal defaults used when custom filter expressions are not provided
 | `--bwa_threads` | integer | `30` | CPU threads for BWA MEM alignment. |
 | `--clumpify_threads` | integer | `8` | CPU threads for BBMap `clumpify` deduplication. |
 
-### Conda and environment management
+### Containers, Conda and environment management
+
+Singularity is the default software runtime for all profiles. Apptainer works too, since it provides the `singularity` command. Add the `conda` profile (e.g. `-profile arrhenius,conda`) to use Conda environments instead.
 
 | Option | Type | Default | Description |
 |---|---:|---:|---|
+| `--with_singularity` | boolean | `true` | Run processes in Singularity/Apptainer containers. Disabled automatically with `-profile conda` or `--with_conda`. |
+| `--with_conda` | boolean | `false` | Use Conda environments instead of Singularity (same as adding `-profile conda`). |
+| `--singularity_cachedir` | path | `"$projectDir/.singularity"` | Cache directory for Singularity images. |
 | `--use_mamba` | boolean | `false` | Use Mamba instead of Conda when supported by the selected profile. |
 | `--conda_cachedir` | path | `"$projectDir/.envs"` | Conda cache directory. Also used for the package cache. |
 
@@ -383,7 +393,7 @@ These are internal defaults used when custom filter expressions are not provided
 | `--scratch_dir` | path | profile-dependent | Existing writable scratch root used with `--use_scratch`. Set explicitly if the selected profile does not define it. Supports compute-node environment variables, e.g. `--scratch_dir '$SLURM_TMPDIR'`. |
 | `--boost_cleanup` | boolean | `false` | Enable nf-boost cleanup of the work directory during execution. |
 | `--boost_cleanup_interval` | duration | `180s` | Cleanup interval used by nf-boost. |
-| `--publish_mode` | string | `copy` | How final outputs are placed in `--outdir`: `copy`, or `link` (hard links; requires the work directory and `--outdir` on the same filesystem). Use `link` on Lustre systems such as Arrhenius, see [Truncated BAM/CRAM outputs on Lustre](#truncated-bamcram-outputs-on-lustre). |
+| `--publish_mode` | string | `link` | How final outputs are placed in `--outdir`: `link` (hard links; requires the work directory and `--outdir` on the same filesystem), or `copy` (use when they are on different filesystems). Keep `link` on Lustre systems such as Arrhenius, see [Truncated BAM/CRAM outputs on Lustre](#truncated-bamcram-outputs-on-lustre). |
 
 Place the Nextflow work directory on shared storage. Whole-task Nextflow
 `scratch` is disabled: required FASTQs, alignments, VCFs, masks and indexes are
@@ -424,7 +434,7 @@ leave temporary directories for the cluster's scratch cleanup.
 
 The `arrhenius` profile uses `/scratch/local`; `dardel` uses `$PDC_TMP`. Other
 profiles require an explicit `--scratch_dir` when enabling scratch.
-Singularity/Apptainer and Docker bind the configured root into containers,
+Singularity binds the configured root into containers,
 expanding environment variables on the compute node.
 
 On Arrhenius, local scratch is approximately 6.7 GB per allocated CPU. Required
@@ -498,8 +508,8 @@ ends at 4 GiB in the default layout (`lfs getstripe <file>`). Plain read/write
 copies (`cp`, `cat`) are not affected. nf-boost makes the damage permanent,
 because it deletes the intact work-dir copy once the file has been "published".
 
-Run with `--publish_mode link` when the work directory and `--outdir` are on
-the same filesystem (the Arrhenius run scripts do this). Hard links copy no
+`--publish_mode link` is the default, so keep it when the work directory and
+`--outdir` are on the same filesystem. Hard links copy no
 data, so they cannot be truncated, and nf-boost deleting the work-dir path
 leaves the published file intact. To check existing outputs, run
 `samtools quickcheck -v <outdir>/02_bamfiles/*.{bam,cram}`.
