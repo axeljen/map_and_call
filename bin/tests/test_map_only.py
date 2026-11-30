@@ -1,3 +1,4 @@
+import gzip
 import re
 import shutil
 import subprocess
@@ -35,9 +36,26 @@ def test_mapping_mode_workflow_graph(
     )
     mode_args = [] if config_mode else ["--mode", mode]
     downsample_args = ["--downsample_bams", "true"] if downsample else []
+    script = ROOT / "main.nf"
+    if not variant_calling:
+        # Inject a precomputed mask into the empty-input run to test publication.
+        mask = tmp_path / "sample.callable_regions.bed.gz"
+        mask.write_bytes(gzip.compress(b"chr1\t0\t4\n"))
+        script = tmp_path / "main.nf"
+        script.write_text(
+            (ROOT / "main.nf").read_text()
+            .replace("from './", f"from '{ROOT}/")
+            .replace(
+                "callable_regions_ch = PROCESS_BAMS.out.callable_regions",
+                "callable_regions_ch = PROCESS_BAMS.out.callable_regions"
+                f".mix(channel.value(tuple('sample', file('{mask}'))))",
+            )
+        )
+        (tmp_path / "lib").symlink_to(ROOT / "lib", target_is_directory=True)
     result = subprocess.run(
         [
-            "nextflow", "-c", str(config), "run", str(ROOT / "main.nf"),
+            "nextflow", "-c", str(ROOT / "nextflow.config"), "-c", str(config),
+            "run", str(script),
             "-stub-run", "-ansi-log", "false", "-with-dag", str(tmp_path / "dag.dot"),
             "--outdir", str(tmp_path / "output"),
             *mode_args, "--skip_variant_calling", skip, *downsample_args,
@@ -57,7 +75,12 @@ def test_mapping_mode_workflow_graph(
     assert any(p.startswith("VARIANT_FILTERS:") for p in processes) == variant_calling
     assert ("PROCESS_BAMS:samtools_downsample" in processes) == downsample
     if not variant_calling:
-        assert not (tmp_path / "output" / "03_genotypes").exists()
+        genotypes = tmp_path / "output" / "03_genotypes"
+        published_mask = genotypes / "02_maskfiles" / mask.name
+        assert published_mask.read_bytes() == mask.read_bytes()
+        assert list(genotypes.rglob("*.*")) == [published_mask]
+        assert not (genotypes / "00_raw_variants").exists()
+        assert not (genotypes / "01_filtered_variants").exists()
 
 
 @pytest.mark.parametrize(

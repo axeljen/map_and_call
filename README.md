@@ -197,6 +197,11 @@ Contains three bedfiles per sample:
   contains genomic regions where we're confident in our ability to call SNPs if
   present. Any sites with indels will be excluded in this file.
 
+When variant calling is skipped (including `map_only` mode), this directory
+contains only `<sample_id>.callable_regions.bed.gz`: the depth-based mappability
+mask, with the reference mask applied. SNP and invariant masks require variant
+calling and filtering.
+
 ## Working example
 
 I have prepared a fully working example including a toy dataset. This can be
@@ -475,7 +480,7 @@ This will run only the read preprocessing part of the pipeline, including trimmi
 
   --mode map_only
 
-This runs read preprocessing, mapping, and BAM/CRAM processing without variant calling or filtering. It takes the same inputs as `map_and_call` and enforces the same behavior as `--skip_variant_calling`, even if that flag is explicitly set to false.
+This runs read preprocessing, mapping, and BAM/CRAM processing without variant calling or filtering. It also outputs the depth-based mappability mask in `03_genotypes/02_maskfiles`. It takes the same inputs as `map_and_call` and enforces the same behavior as `--skip_variant_calling`, even if that flag is explicitly set to false.
 
   --mode call_variants
 

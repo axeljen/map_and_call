@@ -752,7 +752,7 @@ workflow {
     filtered_invariants = run_filtering ? VARIANT_FILTERS.out.filtered_invariants : channel.empty()
 
     // Callable regions
-    callable_regions = run_filtering ? VARIANT_FILTERS.out.callable_regions_bed : channel.empty()
+    callable_regions = run_filtering ? VARIANT_FILTERS.out.callable_regions_bed : callable_regions_ch
     snpable_regions = run_filtering ? VARIANT_FILTERS.out.snpable_regions_bed : channel.empty()
     invariant_calls = run_filtering ? VARIANT_FILTERS.out.invariant_calls_bed : channel.empty()
 
@@ -853,7 +853,6 @@ output {
     }
     callable_regions {
         path "03_genotypes/02_maskfiles"
-        enabled !skipVariantCalling()
     }
     snpable_regions {
         path "03_genotypes/02_maskfiles"
