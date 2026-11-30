@@ -73,7 +73,9 @@ workflow INDEX_REFERENCE {
     // Index reference genome with minibwa (only if minibwa is the modern mapper)
     // ─────────────────────────────────────────────────────────────────────────────
     if (need_minibwa_index) {
-        minibwa_index_ch = minibwa_index(ch_ref_split.for_bwa.distinct()).reference
+        // Note: no .distinct() here -- for_bwa is a value channel, and distinct()
+        // on a value channel never terminates, so the run hangs at shutdown.
+        minibwa_index_ch = minibwa_index(ch_ref_split.for_bwa).reference
     }
     else {
         minibwa_index_ch = channel.empty()
