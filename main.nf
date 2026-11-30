@@ -299,8 +299,8 @@ workflow {
 
     // Coerce numeric params since bare CLI values arrive as Strings on Nextflow 26+
     // (these are used in Groovy arithmetic/comparisons downstream, not just string interpolation)
-    params.min_depth = WorkflowUtils.parseNumericParam(params.min_depth)
-    params.max_depth = WorkflowUtils.parseNumericParam(params.max_depth)
+    def min_depth = WorkflowUtils.parseNumericParam(params.min_depth)
+    def max_depth = WorkflowUtils.parseNumericParam(params.max_depth)
     params.downsample_bams_coverage = WorkflowUtils.parseNumericParam(params.downsample_bams_coverage)
     params.sex_assignment_lower_threshold = WorkflowUtils.parseNumericParam(params.sex_assignment_lower_threshold)
     params.sex_assignment_upper_threshold = WorkflowUtils.parseNumericParam(params.sex_assignment_upper_threshold)
@@ -418,8 +418,8 @@ workflow {
             params.damageprofiler_rescale,
             params.downsample_bams,
             params.downsample_bams_coverage,
-            params.min_depth,
-            params.max_depth,
+            min_depth,
+            max_depth,
             params.sex_assignment_lower_threshold,
             params.sex_assignment_upper_threshold
         )
@@ -489,8 +489,8 @@ workflow {
         )
 
         depth_cutoffs = sample_depths.map { sample_id, autosomal_dp, _non_sex, _sex, _ratio, sex ->
-            def min_dp = params.min_depth instanceof Integer ? params.min_depth : autosomal_dp * params.min_depth
-            def max_dp = params.max_depth instanceof Integer ? params.max_depth : autosomal_dp * params.max_depth
+            def min_dp = min_depth instanceof Integer ? min_depth : autosomal_dp * min_depth
+            def max_dp = max_depth instanceof Integer ? max_depth : autosomal_dp * max_depth
             tuple(sample_id, Math.max(1, min_dp), Math.max(2, max_dp), sex)
         }.combine(parse_region_depths.out.sample_depth_beds, by: 0)
 

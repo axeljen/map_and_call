@@ -100,8 +100,8 @@ workflow {
     println "Running PREPROCESS_AND_MAP workflow: preprocessing, mapping, and BAM processing (no variant calling)"
     
     // Coerce depth thresholds (fraction vs. absolute depth) since bare CLI values arrive as Strings
-    params.min_depth = WorkflowUtils.parseNumericParam(params.min_depth)
-    params.max_depth = WorkflowUtils.parseNumericParam(params.max_depth)
+    def min_depth = WorkflowUtils.parseNumericParam(params.min_depth)
+    def max_depth = WorkflowUtils.parseNumericParam(params.max_depth)
     
     // Setup sex chromosome system
     sex_config = setup_sex_chromosome_system()
@@ -211,8 +211,8 @@ workflow {
         params.damageprofiler_rescale,
         params.downsample_bams,
         params.downsample_bams_coverage,
-        params.min_depth,
-        params.max_depth,
+        min_depth,
+        max_depth,
         params.sex_assignment_lower_threshold,
         params.sex_assignment_upper_threshold
     )

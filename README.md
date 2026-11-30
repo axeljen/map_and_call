@@ -325,6 +325,10 @@ Depth-related thresholds can be expressed as either:
 - a float, interpreted as a fraction of the sample’s mean autosomal depth
 - an integer, interpreted as an absolute read depth
 
+Use a decimal point for relative thresholds (`--max_depth 2.0` means twice the
+mean depth; `--max_depth 2` means an absolute depth of two). This distinction
+also applies to numeric strings supplied through configuration files.
+
 If a fractional value falls below the minimum sensible depth, it is clamped automatically.
 
 | Option | Type | Default | Description |

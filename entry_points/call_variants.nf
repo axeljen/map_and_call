@@ -187,8 +187,8 @@ workflow {
     
     // Coerce numeric params since bare CLI values arrive as Strings on Nextflow 26+
     // (these are used in Groovy arithmetic/comparisons downstream, not just string interpolation)
-    params.min_depth = WorkflowUtils.parseNumericParam(params.min_depth)
-    params.max_depth = WorkflowUtils.parseNumericParam(params.max_depth)
+    def min_depth = WorkflowUtils.parseNumericParam(params.min_depth)
+    def max_depth = WorkflowUtils.parseNumericParam(params.max_depth)
     params.downsample_bams_coverage = WorkflowUtils.parseNumericParam(params.downsample_bams_coverage)
     params.sex_assignment_lower_threshold = WorkflowUtils.parseNumericParam(params.sex_assignment_lower_threshold)
     params.sex_assignment_upper_threshold = WorkflowUtils.parseNumericParam(params.sex_assignment_upper_threshold)
@@ -345,17 +345,17 @@ workflow {
             def min_dp
             def max_dp
             
-            if (params.min_depth instanceof Integer){
-                min_dp = params.min_depth
+            if (min_depth instanceof Integer){
+                min_dp = min_depth
             }
             else {
-                min_dp = (autosomal_dp * params.min_depth)
+                min_dp = (autosomal_dp * min_depth)
             }
-            if (params.max_depth instanceof Integer){
-                max_dp = params.max_depth
+            if (max_depth instanceof Integer){
+                max_dp = max_depth
             }
             else {
-                max_dp = (autosomal_dp * params.max_depth)
+                max_dp = (autosomal_dp * max_depth)
             }
             if (min_dp < 1) {
                 log.warn "Sample ${sample_id}: dynamic min_depth evaluated to ${min_dp} (autosomal depth: ${autosomal_dp}). Setting min_depth to 1."

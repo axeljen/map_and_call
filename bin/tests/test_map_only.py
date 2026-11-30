@@ -10,6 +10,55 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 
 
+@pytest.mark.parametrize("workflow", ["main.nf", "entry_points/call_variants.nf"])
+@pytest.mark.parametrize(
+    "minimum,maximum,depth,expected",
+    [
+        ("0.3", "2.0", 10.0, (3.0, 20.0)),
+        ("3", "20", 10.0, (3.0, 20.0)),
+        ("0.3", "2.0", 0.1, (1.0, 2.0)),
+    ],
+)
+def test_depth_cutoffs_with_string_params(
+    tmp_path, workflow, minimum, maximum, depth, expected
+):
+    if not shutil.which("nextflow"):
+        pytest.skip("Workflow test requires Nextflow on PATH")
+
+    source = (ROOT / workflow).read_text()
+    initialization = "\n".join(
+        line for line in source.splitlines()
+        if "WorkflowUtils.parseNumericParam(params.min_depth)" in line
+        or "WorkflowUtils.parseNumericParam(params.max_depth)" in line
+    )
+    start = source.index("depth_cutoffs = sample_depths")
+    end = source.index(".combine(parse_region_depths.out.sample_depth_beds", start)
+    cutoffs = source[start:end]
+    script = tmp_path / "cutoffs.nf"
+    script.write_text(
+        "workflow {\n"
+        + initialization + "\n"
+        + f"sample_depths = channel.of(tuple('sample', {depth}, 0, 0, 0, 'unknown'))\n"
+        + cutoffs
+        + '\ndepth_cutoffs.view { sample, minimum, maximum, sex -> '
+        + '"CUTOFFS|${minimum}|${maximum}" }\n'
+        + "}\n"
+    )
+    (tmp_path / "lib").symlink_to(ROOT / "lib", target_is_directory=True)
+    config = tmp_path / "test.config"
+    config.write_text(
+        f"params.min_depth = '{minimum}'\nparams.max_depth = '{maximum}'\n"
+    )
+    result = subprocess.run(
+        ["nextflow", "-C", str(config), "run", str(script), "-ansi-log", "false"],
+        cwd=tmp_path, text=True, capture_output=True, timeout=120,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    match = re.search(r"CUTOFFS\|([\d.]+)\|([\d.]+)", result.stdout)
+    assert match, result.stdout
+    assert tuple(map(float, match.groups())) == expected
+
+
 @pytest.mark.parametrize(
     "mode,skip,variant_calling,config_mode,downsample",
     [
