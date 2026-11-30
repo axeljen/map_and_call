@@ -61,6 +61,7 @@ def parse_input(metadata_file) {
 
 workflow {
     main:
+    WorkflowUtils.validatePublishMode(params.publish_mode)
     
     // Input channel from metadata file if an input file is given:
     if (params.input) {

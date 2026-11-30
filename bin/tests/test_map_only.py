@@ -1,4 +1,5 @@
 import gzip
+import os
 import re
 import shutil
 import subprocess
@@ -8,6 +9,42 @@ import pytest
 
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def test_project_config_with_strict_parser(tmp_path):
+    if not shutil.which("nextflow"):
+        pytest.skip("Config test requires Nextflow on PATH")
+
+    result = subprocess.run(
+        ["nextflow", "-C", str(ROOT / "nextflow.config"), "config", "-flat"],
+        cwd=tmp_path, text=True, capture_output=True, timeout=120,
+        env={**os.environ, "NXF_SYNTAX_PARSER": "v2"},
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "workflow.output.mode" in result.stdout
+
+
+@pytest.mark.parametrize("mode,valid", [("copy", True), ("link", True), ("invalid", False)])
+def test_publish_mode_validation(tmp_path, mode, valid):
+    if not shutil.which("nextflow"):
+        pytest.skip("Workflow test requires Nextflow on PATH")
+
+    script = tmp_path / "main.nf"
+    script.write_text(
+        "workflow {\n"
+        "    WorkflowUtils.validatePublishMode(params.publish_mode)\n"
+        "}\n"
+    )
+    (tmp_path / "lib").symlink_to(ROOT / "lib", target_is_directory=True)
+    config = tmp_path / "test.config"
+    config.write_text(f"params.publish_mode = '{mode}'\n")
+    result = subprocess.run(
+        ["nextflow", "-C", str(config), "run", str(script), "-ansi-log", "false"],
+        cwd=tmp_path, text=True, capture_output=True, timeout=120,
+    )
+    assert (result.returncode == 0) == valid, result.stdout + result.stderr
+    if not valid:
+        assert "Invalid --publish_mode 'invalid'" in result.stdout + result.stderr
 
 
 @pytest.mark.parametrize("workflow", ["main.nf", "entry_points/call_variants.nf"])

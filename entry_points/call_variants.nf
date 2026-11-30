@@ -172,6 +172,7 @@ def calculate_depth_and_sex(depth_avg_ch, sex_limited_list, non_sex_limited_list
 
 workflow {
     main:
+    WorkflowUtils.validatePublishMode(params.publish_mode)
     
     println "Running CALL_VARIANTS workflow: variant calling from existing BAM files"
     

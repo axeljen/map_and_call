@@ -293,6 +293,8 @@ def setup_sex_chromosome_system() {
 workflow {
     main:
 
+    WorkflowUtils.validatePublishMode(params.publish_mode)
+
     // ═══════════════════════════════════════════════════════════════════════════════
     //                     SETUP: Configuration and Input Parsing
     // ═══════════════════════════════════════════════════════════════════════════════

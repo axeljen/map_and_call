@@ -61,6 +61,7 @@ def parse_input(metadata_file) {
 
 workflow {
     main:
+    WorkflowUtils.validatePublishMode(params.publish_mode)
     
     println "Running PREPROCESS_READS workflow: preprocessing only, outputting clean reads to ${params.output_dir}/00_input_data/01_clean_reads"
 

@@ -463,6 +463,8 @@ providers are simulated; no SRA/genome downloads are made by these tests.
 
 - The workflow uses `manifest.nextflowVersion = '>=23.04.0'`.
 - The default output directory is controlled by `--outdir`.
+- `--publish_mode` accepts `copy` or `link` (default); it is validated at
+  workflow startup, keeping the configuration compatible with Nextflow's strict parser.
 - Some parameters are derived internally, such as:
   - `--premapping_dedup`
   - `--postmapping_dedup`

@@ -96,6 +96,7 @@ def setup_sex_chromosome_system() {
 
 workflow {
     main:
+    WorkflowUtils.validatePublishMode(params.publish_mode)
     
     println "Running PREPROCESS_AND_MAP workflow: preprocessing, mapping, and BAM processing (no variant calling)"
     

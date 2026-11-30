@@ -6,6 +6,12 @@
 
 class WorkflowUtils {
 
+    static void validatePublishMode(mode) {
+        if (!(mode in ['copy', 'link'])) {
+            throw new IllegalArgumentException("Invalid --publish_mode '${mode}' -- must be 'copy' or 'link'")
+        }
+    }
+
     /*
      * Prepare a sample sheet for parsing: detect its delimiter (semicolon, comma, tab,
      * or arbitrary whitespace) and, for whitespace-separated sheets, normalize runs of
