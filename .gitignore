@@ -47,3 +47,4 @@ readlinks
 /sample_sheet_truncated_samples.tsv
 /truncated_crams_samples.txt
 *.sif
+bamfiles.txt
