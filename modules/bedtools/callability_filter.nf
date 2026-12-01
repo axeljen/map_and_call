@@ -111,7 +111,7 @@ process callability_filter {
     done
 
     # finally, combine all sample vcfs again
-    bcftools merge -Oz -o ${region_id}.${category}.dp.filtered.vcf.gz "\$TMPDIR/"*${region_id}*.dp.filtered.vcf.gz
+    bcftools merge --no-index -Oz -o ${region_id}.${category}.dp.filtered.vcf.gz "\$TMPDIR/"*${region_id}*.dp.filtered.vcf.gz
     bcftools index ${region_id}.${category}.dp.filtered.vcf.gz
 
     """
